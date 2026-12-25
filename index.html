@@ -343,6 +343,15 @@ setInterval(function () { $("timestamp").value = now(); }, 1000);
 $("timestamp").value = now();
 loadCache();
 sync();
+/* تاسك محفوظ بالصيغة القديمة (v10) ينضم للطابور */
+try {
+  var old = JSON.parse(localStorage.getItem("skipTaskTracker_pendingSubmission_v1"));
+  if (old && old.data) {
+    old.data.submissionId = old.data.submissionId || "old-" + Date.now();
+    if (!queue().some(function (x) { return x.data.submissionId === old.data.submissionId; })) store(QUEUE, queue().concat(old));
+    if (storageOk) localStorage.removeItem("skipTaskTracker_pendingSubmission_v1");
+  }
+} catch (e) {}
 showPending();
 flush();
 </script>
