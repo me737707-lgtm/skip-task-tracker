@@ -2,1271 +2,349 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skip Task Tracker</title>
-<style>
-* { box-sizing: border-box; margin: 0; padding: 0; }
-body {
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  min-height: 100vh;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background-color: #1a1a2e;
-  color: #fff;
-  padding: 20px;
-}
-.container {
-  background: rgba(255, 255, 255, 0.05);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 24px;
-  padding: 40px;
-  width: 100%;
-  max-width: 800px;
-  box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3);
-  position: relative;
-  z-index: 1;
-}
-h1 { text-align: center; margin-bottom: 5px; font-size: 2rem; font-weight: 700; color: #ffffff; }
-.prayer-text { text-align: center; margin-bottom: 30px; font-size: 1rem; color: #cbd5e0; font-weight: 600; direction: rtl; }
-.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.full-width { grid-column: 1 / -1; }
-.form-group { position: relative; }
-label { display: block; margin-bottom: 8px; font-size: 1rem; color: #e0e0e0; font-weight: 600; }
-input, select, textarea {
-  width: 100%;
-  padding: 12px 15px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
-  color: #fff;
-  font-family: inherit;
-  font-size: 1rem;
-  transition: all 0.3s ease;
-  outline: none;
-}
-textarea { min-height: 80px; resize: vertical; }
-input:focus, select:focus, textarea:focus { border-color: #4dabf7; background: rgba(255, 255, 255, 0.12); }
-small { color: #aaa; font-size: 0.8rem; display: block; margin-top: 5px; }
-select option { background: #1a1a2e; color: #fff; }
-select:disabled { opacity: 0.6; cursor: not-allowed; }
-.hidden-group { display: none; opacity: 0; max-height: 0; overflow: hidden; transition: all 0.3s ease; }
-.hidden-group.visible { display: block; opacity: 1; max-height: 500px; }
-.frames-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-button {
-  width: 100%;
-  padding: 14px;
-  background: #4dabf7;
-  border: none;
-  border-radius: 8px;
-  color: #000;
-  font-family: inherit;
-  font-size: 1.1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.2s;
-  margin-top: 10px;
-}
-button:hover { background: #74c0fc; }
-button:disabled { background: #3a7ca8; cursor: not-allowed; opacity: 0.7; }
-#status { text-align: center; margin-top: 20px; font-weight: 600; font-size: 1.1rem; min-height: 24px; }
-.success { color: #69db7c; }
-.error { color: #ff6b6b; }
-.info { color: #ffd43b; }
-label span { color: #ff6b6b; }
-@media (max-width: 700px) {
-  .form-grid { grid-template-columns: 1fr; }
-  h1 { font-size: 1.5rem; }
-  .frames-container { grid-template-columns: 1fr; }
-}
-.modal-overlay {
-  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(5px);
-  display: none; justify-content: center; align-items: center;
-  z-index: 1000;
-}
-.modal-content {
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(15px);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  padding: 30px; border-radius: 20px;
-  max-width: 500px; width: 90%;
-  text-align: center;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-  animation: popIn 0.3s ease-out;
-}
-@keyframes popIn { from { transform: scale(0.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.modal-content h2 { color: #69db7c; margin-bottom: 20px; }
-.message-box {
-  background: rgba(0, 0, 0, 0.3);
-  padding: 15px; border-radius: 10px; margin-bottom: 20px;
-  font-size: 1.1rem; word-wrap: break-word;
-  border: 1px solid rgba(255,255,255,0.1);
-  color: #e0e0e0; font-weight: 600; text-align: center;
-}
-.modal-buttons { display: flex; gap: 10px; justify-content: center; }
-.modal-btn { padding: 10px 20px; border-radius: 8px; font-weight: bold; cursor: pointer; border: none; font-size: 1rem; width: auto; }
-.btn-copy { background: #69db7c; color: #000; }
-.btn-close { background: #ff6b6b; color: #fff; }
-
-/* ✅ API Banner - تحذير لو السيرفر مش شغال */
-#apiBanner {
-  display: none;
-  background: rgba(255, 107, 107, 0.15);
-  border: 1px solid #ff6b6b;
-  color: #ffb3b3;
-  padding: 12px 15px;
-  border-radius: 10px;
-  margin-bottom: 20px;
-  font-size: 0.95rem;
-  font-weight: 600;
-  text-align: center;
-}
-
-/* ✅ Recovery Banner - استرداد البيانات المفقودة */
-.recovery-banner {
-  display: none;
-  background: rgba(255, 212, 59, 0.12);
-  border: 1px solid rgba(255, 212, 59, 0.4);
-  border-radius: 10px;
-  padding: 14px 16px;
-  margin-bottom: 20px;
-  font-size: 0.95rem;
-  color: #ffd43b;
-}
-.recovery-banner.visible { display: block; }
-.recovery-banner button {
-  margin-top: 10px;
-  background: #ffd43b;
-}
-</style>
 <base target="_blank">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',Tahoma,sans-serif;background:#1a1a2e;color:#fff;padding:20px}
+.box{max-width:920px;margin:auto;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:20px;padding:28px}
+h1,.pray,#status{text-align:center}.pray{direction:rtl;color:#cbd5e0;margin:4px 0 16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.full{grid-column:1/-1}
+label{display:block;margin-bottom:6px;font-weight:600}
+input,select,textarea{width:100%;padding:11px;background:#ffffff14;border:1px solid #fff3;border-radius:8px;color:#fff;font:inherit}
+option{background:#1a1a2e}textarea{min-height:75px}
+button{padding:9px 16px;border:0;border-radius:8px;background:#4dabf7;color:#000;font-weight:700;cursor:pointer}
+.bar{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;direction:rtl;background:#4dabf71a;border-radius:10px;padding:8px 12px;margin-bottom:14px;font-size:.85rem}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.tabs button{background:#ffffff14;color:#fff}.tabs button.on{background:#4dabf7;color:#000}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;max-height:320px;overflow:auto}
+#cards button{background:#ffffff0f;color:#fff;border:1px solid #fff2;text-align:left;font-weight:400}
+#cards button.on{border-color:#69db7c;background:#69db7c26}
+#cards small{display:block;color:#4dabf7}#cards div{direction:rtl;text-align:right;color:#cbd5e1;font-size:.82rem}
+#preview{margin-top:10px;background:#69db7c14;border-radius:10px;padding:12px}
+#submit{width:100%;background:#69db7c;font-size:1.05rem}
+#modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;padding:16px}
+#modal>div{background:#16213e;border-radius:16px;padding:24px;max-width:520px;width:100%;text-align:center}
+#msg{margin:14px 0;font-weight:600;user-select:all}
+[hidden]{display:none!important}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
-<div class="container">
-  <h1>Skip Task Tracker</h1>
-  <p class="prayer-text">❤️ ادعوا لأخونا علي ويكا بالرحمة والمغفرة ❤️</p>
-
-  <!-- ✅ API Health Banner -->
-  <div id="apiBanner">⚠️ Cannot reach the server right now. Your submission may fail — please inform the admin before submitting.</div>
-
-  <!-- ✅ Recovery Banner -->
-  <div id="recoveryBanner" class="recovery-banner">
-    <div id="recoveryText"></div>
-    <button type="button" id="recoveryRetryBtn">Resend Now</button>
-  </div>
-
-  <form id="taskForm" autocomplete="off">
-    <div class="form-grid">
-      <div class="form-group full-width">
-        <label for="timestamp">Timestamp</label>
-        <input type="text" id="timestamp" name="timestamp" readonly>
-      </div>
-      <div class="form-group">
-        <label for="labelerName">Labeler Name <span>*</span></label>
-        <input type="text" id="labelerName" name="labelerName" placeholder="English letters only" required oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')">
-      </div>
-      <div class="form-group">
-        <label for="userInput">User <span>*</span></label>
-        <input type="text" id="userInput" name="userInput" placeholder="e.g. me123456 or 123456" required maxlength="8" oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9]/g, '')">
-        <small>Allowed: 123456 OR me123456 (6 digits required)</small>
-      </div>
-      <div class="form-group">
-        <label for="qcName">Reviewed by (QC Name) <span>*</span></label>
-        <input type="text" id="qcName" name="qcName" placeholder="English letters only" required oninput="this.value = this.value.replace(/[^a-zA-Z\s]/g, '')">
-      </div>
-      <div class="form-group">
-        <label for="taskLink">Task Link <span>*</span></label>
-        <input type="url" id="taskLink" name="taskLink" placeholder="Paste labeling link here" required>
-        <small>Must be a valid labeling.robot.car link</small>
-      </div>
-      <div class="form-group">
-        <label for="taskId">Task ID <span>*</span></label>
-        <input type="text" id="taskId" name="taskId" placeholder="Auto-filled ID" required>
-      </div>
-      <div class="form-group">
-        <label for="taskType">Task Type <span>*</span></label>
-        <select id="taskType" name="taskType" required>
-          <option value="" disabled selected>Select Type...</option>
-          <option value="LIDAR">LIDAR</option>
-          <option value="Lane Line">Lane Line</option>
-          <option value="Image">Image</option>
-          <option value="Image segmentation">Image segmentation</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="queueName">Queue Name <span>*</span></label>
-        <select id="queueName" name="queueName" required>
-          <option value="" disabled selected>Select Queue...</option>
-          <option value="alpine_sc3_full_scene_lane_3d_v4">alpine_sc3_full_scene_lane_3d_v4</option>
-          <option value="mpg_sc3_full_scene_mapless_3d_lanes">mpg_sc3_full_scene_mapless_3d_lanes</option>
-          <option value="r2s_sc3_3d_labeling">r2s_sc3_3d_labeling</option>
-          <option value="v4_sc3_full_scene_3d_lanes_parallel_labeling">v4_sc3_full_scene_3d_lanes_parallel_labeling</option>
-          <option value="sc3_full_scene_lanes_3d_v4">sc3_full_scene_lanes_3d_v4</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="modality">Modality <span>*</span></label>
-        <select id="modality" name="modality" required>
-          <option value="" disabled selected>Select Modality...</option>
-          <option value="LIDAR FP">LIDAR FP</option>
-          <option value="LIDAR QA">LIDAR QA</option>
-          <option value="Image FP">Image FP</option>
-          <option value="Image QA">Image QA</option>
-          <option value="MSL Map Labeling">MSL Map Labeling</option>
-          <option value="MSL Map Labeling QA">MSL Map Labeling QA</option>
-          <option value="Relabeling FP">Relabeling FP</option>
-          <option value="Relabeling QA">Relabeling QA</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="passStatus">Pass <span>*</span></label>
-        <select id="passStatus" name="passStatus" required>
-          <option value="" disabled selected>Select Status...</option>
-          <option value="FP">FP</option>
-          <option value="QA">QA</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label for="shift">Shift <span>*</span></label>
-        <select id="shift" name="shift" required>
-          <option value="" disabled selected>Select Shift...</option>
-          <option value="Morning">Morning</option>
-          <option value="Night">Night</option>
-          <option value="Overnight">Overnight</option>
-        </select>
-      </div>
-      <!-- ✅ QA Case — بيظهر ويبقى إجباري لما Modality = LIDAR QA -->
-      <div class="form-group full-width hidden-group" id="qaCaseGroup">
-        <label for="qaCase">QA Case <span>*</span></label>
-        <select id="qaCase" name="qaCase">
-          <option value="" disabled selected>Select QA Case...</option>
-          <option value="None">None</option>
-          <option value="Incomplete task need extra time">Incomplete task need extra time</option>
-          <option value="Empty (0 Objects)">Empty (0 Objects)</option>
-        </select>
-      </div>
-      <!-- ✅ Skip Reasons (LIDAR / Lane Line): GULP Skip → Issue → Edge Case Description -->
-      <div class="form-group full-width hidden-group" id="gulpSkipGroup">
-        <label for="gulpSkip">GULP Skip <span>*</span></label>
-        <select id="gulpSkip"></select>
-      </div>
-      <div class="form-group full-width hidden-group" id="skipIssueGroup">
-        <label for="skipIssue">Issue <span>*</span></label>
-        <select id="skipIssue"></select>
-      </div>
-      <div class="form-group full-width hidden-group" id="skipDescGroup">
-        <label for="skipDesc">Edge Case Description <span>*</span></label>
-        <select id="skipDesc"></select>
-      </div>
-      <!-- القايمة القديمة (Image / Image segmentation) -->
-      <div class="form-group full-width" id="legacyIssueGroup">
-        <label for="issue">Issue <span>*</span></label>
-        <select id="issue" name="issue" required>
-          <option value="" disabled selected>Select an issue...</option>
-          <option value="edge case">edge case</option>
-          <option value="Not a freeway">Not a freeway</option>
-          <option value="Camera projection issue">Camera projection issue</option>
-          <option value="Degraded lidar returns">Degraded lidar returns</option>
-          <option value="Lidar Shift Horizontally">Lidar Shift Horizontally</option>
-          <option value="Other">Other</option>
-        </select>
-      </div>
-      <div class="form-group full-width hidden-group" id="edgeCaseGroup">
-        <label for="edgeCaseSubIssue">Edge Case Type <span>*</span></label>
-        <select id="edgeCaseSubIssue" name="edgeCaseSubIssue">
-          <option value="" disabled selected>Select edge case type...</option>
-          <option value="waiting for response">waiting for response</option>
-          <option value="edge case">edge case</option>
-          <option value="missed information">missed information</option>
-          <option value="Tool issue">Tool issue</option>
-          <option value="Map issue">Map issue</option>
-          <option value="Other">Other (specify below)</option>
-        </select>
-        <label for="edgeCaseDesc" style="margin-top: 15px;">Edge Case Description <span id="edgeCaseDescRequired" style="display:none;">*</span></label>
-        <textarea id="edgeCaseDesc" name="edgeCaseDesc" placeholder="Please describe the edge case details here..."></textarea>
-      </div>
-      <div class="form-group full-width hidden-group" id="otherSubGroup">
-        <label for="otherSubIssue">Select Other Type <span>*</span></label>
-        <select id="otherSubIssue" name="otherSubIssue">
-          <option value="" disabled selected>Select specific type...</option>
-          <option value="Lidar points shifting vertically">Lidar Points Shift Vertically</option>
-          <option value="Other Reason">Other Reason</option>
-        </select>
-      </div>
-      <div class="form-group full-width hidden-group" id="otherReasonGroup">
-        <label for="otherReasonDesc">Reason Description <span>*</span></label>
-        <textarea id="otherReasonDesc" name="otherReasonDesc" placeholder="Please describe the reason here..."></textarea>
-      </div>
-      <div class="form-group full-width hidden-group" id="issuedFramesGroup">
-        <label>Issued Frames <span>*</span></label>
-        <div class="frames-container">
-          <div class="form-group">
-            <label style="font-size:0.9rem; color:#4dabf7;">From Frame</label>
-            <input type="text" inputmode="numeric" id="frameStart" placeholder="Max 3 digits (1-199)" oninput="validateFrame(this)">
-          </div>
-          <div class="form-group">
-            <label style="font-size:0.9rem; color:#4dabf7;">To Frame</label>
-            <input type="text" inputmode="numeric" id="frameEnd" placeholder="Max 3 digits (1-199)" oninput="validateFrame(this)">
-          </div>
-        </div>
-      </div>
-      <!-- ✅ More Description — نص حر من اليوزر (عربي أو إنجليزي) -->
-      <div class="form-group full-width">
-        <label for="moreDescription">More Description</label>
-        <textarea id="moreDescription" name="moreDescription" dir="auto" maxlength="1000" placeholder="Write more details about the reason here (Arabic or English)..."></textarea>
-      </div>
-      <div class="full-width">
-        <button type="submit" id="submitBtn">Submit Report</button>
-      </div>
-    </div>
-  </form>
-  <p id="status"></p>
+<div class="box">
+<h1>Skip Task Tracker</h1>
+<p class="pray">❤️ ادعوا لأخونا علي ويكا بالرحمة والمغفرة ❤️</p>
+<div class="bar"><span>💾 بياناتك بتتحفظ على جهازك تلقائي.</span><button type="button" id="clear">مسح البيانات المحفوظة</button></div>
+<div class="bar" id="pending" hidden><span id="pendingText"></span><button type="button" id="retry">إعادة الإرسال الآن</button></div>
+<form id="f" autocomplete="off"><div class="grid">
+<div class="full"><label>Timestamp</label><input id="timestamp" readonly></div>
+<div><label>Labeler Name *</label><input id="labelerName" placeholder="English letters only" required></div>
+<div><label>User *</label><input id="userInput" placeholder="me123456 or 123456" maxlength="8" required></div>
+<div><label>Reviewed by (QC Name) *</label><input id="qcName" placeholder="English letters only" required></div>
+<div><label>Shift *</label><select id="shift" required></select></div>
+<div><label>Task Link *</label><input type="url" id="taskLink" placeholder="Paste labeling link here" required><small>Must be a valid labeling.robot.car link</small></div>
+<div><label>Task ID *</label><input id="taskId" required></div>
+<div><label>Task Type *</label><select id="taskType" required></select></div>
+<div><label>Queue Name *</label><select id="queueName" required></select></div>
+<div><label>Modality *</label><select id="modality" required></select></div>
+<div><label>Pass *</label><select id="passStatus" required></select></div>
+<div class="full" id="qaGroup" hidden><label>QA Case *</label><select id="qaCase"></select></div>
+<div class="full">
+<label>Skip Reason *</label>
+<input id="search" dir="auto" placeholder="🔍 ابحث بالعربي أو الإنجليزي">
+<div class="tabs" id="tabs"></div>
+<div id="cards"></div>
+<div class="grid" id="frames" hidden style="margin-top:10px">
+<input id="frameStart" inputmode="numeric" maxlength="3" placeholder="From Frame (1-199)">
+<input id="frameEnd" inputmode="numeric" maxlength="3" placeholder="To Frame (1-199)">
 </div>
-
-<div id="customModal" class="modal-overlay">
-  <div class="modal-content">
-    <h2>Task Submitted ✅</h2>
-    <p id="modalHint" style="margin-bottom: 10px; font-size: 0.9rem; color:#aaa;">Please copy the message below to GULP description box:</p>
-    <div id="modalMessage" class="message-box"></div>
-    <div class="modal-buttons">
-      <button id="copyBtn" class="modal-btn btn-copy" onclick="copyModalMessage()">Copy Message</button>
-      <button class="modal-btn btn-close" onclick="closeModal()">Close</button>
-    </div>
-  </div>
+<div id="preview" hidden></div>
 </div>
+<div class="full"><label>More Description *</label><textarea id="moreDescription" dir="auto" maxlength="1000" required placeholder="Arabic or English"></textarea></div>
+<button class="full" id="submit">Submit Report</button>
+</div></form>
+<p id="status" style="margin-top:12px"></p>
+</div>
+<div id="modal" hidden><div>
+<h2 id="modalTitle"></h2>
+<div id="msg"></div><div id="msgAr" dir="rtl"></div>
+<p style="margin-top:14px"><button type="button" id="copy">Copy</button> <button type="button" id="close">Close</button></p>
+</div></div>
 
 <script>
-/* =====================================================
-   ✅ رابط الـ API — Self-Healing
-   1) لو الفورم متفتح من رابط السكربت نفسه (?action=form) → الرابط بيتحقن تلقائياً وبيبقى دايماً صح.
-   2) لو الفورم مستضاف في مكان تاني → بيستخدم MANUAL_URL.
-   3) لو الرابط مات (404) → الفورم بيقرا الرابط الحالي من شيت _config
-      (منشور كـ CSV) ويكمل لوحده من غير ما المستخدم يحس.
-===================================================== */
-const INJECTED_URL = "<?= apiUrl ?>";
-const MANUAL_URL = "https://script.google.com/macros/s/AKfycbxzbMr1FMIC3VEuJbCR2L4D0N2PhY3aD5D8LuC_pIwn-HRnQobqc1IkM-1wap0H-yqvXQ/exec";
+var INJECTED_URL = "<?= apiUrl ?>";
+var MANUAL_URL = "https://script.google.com/macros/s/AKfycbxzbMr1FMIC3VEuJbCR2L4D0N2PhY3aD5D8LuC_pIwn-HRnQobqc1IkM-1wap0H-yqvXQ/exec";
+var CONFIG_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSfb848v42ECFY6rHIOGtVX4mIheiEQHDKNYpv4NTtcnQ2UuwbvY7aXp6Bci4U_hIihqH7xHgoi9F_L/pubhtml?gid=1278756710&single=true";
+var apiUrl = INJECTED_URL.indexOf("<" + "?=") === -1 && INJECTED_URL ? INJECTED_URL : MANUAL_URL;
 
-// 👇 الصق هنا رابط الـ CSV المنشور لتاب _config (الخطوات في الشرح). سيبه "" لو لسه مش جاهز.
-const CONFIG_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSfb848v42ECFY6rHIOGtVX4mIheiEQHDKNYpv4NTtcnQ2UuwbvY7aXp6Bci4U_hIihqH7xHgoi9F_L/pubhtml?gid=1278756710&single=true";
-
-// ✅ نسخة الفورم (الباك إند بيستخدمها عشان يطبّق شرط QA Case على الفورم الجديد بس)
-const FORM_VERSION = 13;
-
-let API_URL = (INJECTED_URL && INJECTED_URL.indexOf("<?=") === -1) ? INJECTED_URL : MANUAL_URL;
-
-const form = document.getElementById('taskForm');
-const issueSelect = document.getElementById('issue');
-const issuedFramesGroup = document.getElementById('issuedFramesGroup');
-const edgeCaseGroup = document.getElementById('edgeCaseGroup');
-const otherSubGroup = document.getElementById('otherSubGroup');
-const otherReasonGroup = document.getElementById('otherReasonGroup');
-const frameStartInput = document.getElementById('frameStart');
-const frameEndInput = document.getElementById('frameEnd');
-const edgeCaseDescInput = document.getElementById('edgeCaseDesc');
-const edgeCaseSubIssueSelect = document.getElementById('edgeCaseSubIssue');
-const edgeCaseDescRequired = document.getElementById('edgeCaseDescRequired');
-const otherSubIssueSelect = document.getElementById('otherSubIssue');
-const otherReasonDescInput = document.getElementById('otherReasonDesc');
-const timestampInput = document.getElementById('timestamp');
-const statusPara = document.getElementById('status');
-const taskLinkInput = document.getElementById('taskLink');
-const taskIdInput = document.getElementById('taskId');
-const userInput = document.getElementById('userInput');
-const labelerNameInput = document.getElementById('labelerName');
-const qcNameInput = document.getElementById('qcName');
-const shiftSelect = document.getElementById('shift');
-const taskTypeSelect = document.getElementById('taskType');
-const modalitySelect = document.getElementById('modality');
-const passSelect = document.getElementById('passStatus');
-const qaCaseGroup = document.getElementById('qaCaseGroup');
-const qaCaseSelect = document.getElementById('qaCase');
-const legacyIssueGroup = document.getElementById('legacyIssueGroup');
-const gulpSkipGroup = document.getElementById('gulpSkipGroup');
-const skipIssueGroup = document.getElementById('skipIssueGroup');
-const skipDescGroup = document.getElementById('skipDescGroup');
-const gulpSkipSelect = document.getElementById('gulpSkip');
-const skipIssueSelect = document.getElementById('skipIssue');
-const skipDescSelect = document.getElementById('skipDesc');
-const moreDescInput = document.getElementById('moreDescription');
-const submitBtn = document.getElementById('submitBtn');
-const customModal = document.getElementById('customModal');
-const modalMessage = document.getElementById('modalMessage');
-const modalHint = document.getElementById('modalHint');
-const copyBtn = document.getElementById('copyBtn');
-const apiBanner = document.getElementById('apiBanner');
-const recoveryBanner = document.getElementById('recoveryBanner');
-const recoveryText = document.getElementById('recoveryText');
-const recoveryRetryBtn = document.getElementById('recoveryRetryBtn');
-
-/* =====================================================
-   ✅ Self-Healing: قراءة الرابط الحالي من _config
-===================================================== */
-async function healApiUrl() {
-  const csvUrl = String(CONFIG_CSV_URL || "").trim();
-  if (!csvUrl) return false;
-  try {
-    const sep = csvUrl.indexOf('?') > -1 ? '&' : '?';
-    const r = await fetch(csvUrl + sep + 't=' + Date.now(), { cache: 'no-store' });
-    const txt = await r.text();
-    const m = txt.match(/https:\/\/script\.google\.com\/[^\s",]*\/exec/);
-    if (m && m[0] !== API_URL) {
-      API_URL = m[0];
-      apiBanner.style.display = 'none';
-      return true;
-    }
-  } catch (e) { /* ignore */ }
-  return false;
-}
-
-async function pingOk(url) {
-  try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 20000);
-    const res = await fetch(url + "?action=ping", { signal: controller.signal, cache: "no-store" });
-    clearTimeout(timer);
-    const text = await res.text();
-    let data = null;
-    try { data = JSON.parse(text); } catch (e) { data = null; }
-    return !!(data && data.ok);
-  } catch (e) { return false; }
-}
-
-/* =====================================================
-   ✅ Reliability Layer v11 — طابور محلي (localStorage Queue)
-   - كل تقرير بيتحفظ بـ submissionId بتاعه (مفيش تقرير بيمسح التاني).
-   - التقرير بيتشال بس لما السيرفر يرد ok.
-   - لو السيرفر رفض تقرير بشكل نهائي بيتعلّم "rejected" وما بيتعادش تلقائياً (بس يدوي).
-===================================================== */
-const PENDING_KEY = 'skipTaskTracker_pendingQueue_v2';
-const OLD_PENDING_KEY = 'skipTaskTracker_pendingSubmission_v1';
-let currentSubmissionId = null;
-let lastSubmitSig = null;
-let isSubmitting = false;
-let recovering = false;
-
-function generateId() {
-  if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-    return window.crypto.randomUUID();
-  }
-  return 'id-' + Date.now() + '-' + Math.random().toString(16).slice(2);
-}
-
-function ensureSubmissionId() {
-  if (!currentSubmissionId) currentSubmissionId = generateId();
-  return currentSubmissionId;
-}
-
-function writeQueue(q) {
-  try { localStorage.setItem(PENDING_KEY, JSON.stringify(q)); return true; } catch (e) { return false; }
-}
-
-function readQueue() {
-  let q = [];
-  try {
-    const raw = localStorage.getItem(PENDING_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) q = parsed.filter(x => x && x.data);
-    }
-  } catch (e) { q = []; }
-
-  // ترحيل الصيغة القديمة (تقرير واحد) للطابور الجديد
-  try {
-    const oldRaw = localStorage.getItem(OLD_PENDING_KEY);
-    if (oldRaw) {
-      const old = JSON.parse(oldRaw);
-      if (old && old.data) {
-        const oid = old.data.submissionId;
-        const exists = oid && q.some(x => x.data.submissionId === oid);
-        if (!exists) q.push({ data: old.data, savedAt: old.savedAt || new Date().toISOString() });
-      }
-      if (writeQueue(q)) localStorage.removeItem(OLD_PENDING_KEY);
-    }
-  } catch (e) { /* ignore */ }
-  return q;
-}
-
-function savePendingSubmission(data) {
-  const q = readQueue();
-  const idx = q.findIndex(x => x.data.submissionId === data.submissionId);
-  const entry = { data: data, savedAt: new Date().toISOString() };
-  if (idx > -1) {
-    entry.savedAt = q[idx].savedAt || entry.savedAt;
-    q[idx] = entry;
-  } else {
-    q.push(entry);
-  }
-  writeQueue(q);
-}
-
-function removePending(id) {
-  if (!id) return;
-  const q = readQueue().filter(x => x.data.submissionId !== id);
-  writeQueue(q);
-}
-
-function markRejected(id, msg) {
-  const q = readQueue();
-  q.forEach(x => {
-    if (x.data.submissionId === id) { x.rejected = true; x.lastError = msg || 'rejected'; }
-  });
-  writeQueue(q);
-}
-
-/* ---------- Timestamp ---------- */
-function setTimestamp() {
-  const now = new Date();
-  const options = {
-    timeZone: "Africa/Cairo",
-    year: 'numeric', month: '2-digit', day: '2-digit',
-    hour: '2-digit', minute: '2-digit', second: '2-digit',
-    hour12: true
-  };
-  timestampInput.value = now.toLocaleString('en-US', options).replace(',', '');
-}
-setTimestamp();
-setInterval(setTimestamp, 1000);
-
-/* =====================================================
-   ✅ API Health Check on Load (مع Self-Healing)
-===================================================== */
-(async function checkApiOnLoad() {
-  let ok = await pingOk(API_URL);
-  if (!ok) {
-    // جرّب تجيب الرابط الحالي من _config
-    if (await healApiUrl()) ok = await pingOk(API_URL);
-  }
-  if (!ok) {
-    // محاولة أخيرة بعد 3 ثواني
-    await new Promise(r => setTimeout(r, 3000));
-    ok = await pingOk(API_URL);
-  }
-  if (!ok) apiBanner.style.display = 'block';
-})();
-
-/* =====================================================
-   ✅ QA Case + Auto-fill من اللينك
-   - لو اللينك فيه SellIvandarQA:
-       Task Type = LIDAR ، Modality = LIDAR QA ، Pass = QA
-   - لو Modality = LIDAR QA → يظهر QA Case ويبقى إجباري
-===================================================== */
-const QA_LINK_REGEX = /SellIvandarQA/i;
-let qaAutoFilled = false;
-
-function toggleQaCase() {
-  if (modalitySelect.value === 'LIDAR QA') {
-    qaCaseGroup.classList.add('visible');
-    qaCaseSelect.setAttribute('required', 'required');
-  } else {
-    qaCaseGroup.classList.remove('visible');
-    qaCaseSelect.removeAttribute('required');
-    qaCaseSelect.value = '';
-  }
-}
-
-function applyQaLinkAutoFill() {
-  const isQaLink = QA_LINK_REGEX.test(taskLinkInput.value);
-  if (isQaLink) {
-    taskTypeSelect.value = 'LIDAR';
-    modalitySelect.value = 'LIDAR QA';
-    passSelect.value = 'QA';
-    qaAutoFilled = true;
-  } else if (qaAutoFilled) {
-    // اللينك اتغيّر ومبقاش QA → نرجّع الحقول اللي اتملت أوتوماتيك
-    taskTypeSelect.value = '';
-    modalitySelect.value = '';
-    passSelect.value = '';
-    qaAutoFilled = false;
-  }
-  updateIssueMode();
-  toggleQaCase();
-}
-
-modalitySelect.addEventListener('change', toggleQaCase);
-
-/* =====================================================
-   ✅ Skip Reasons (من ملف Skip_Reasons.xlsx)
-   - LIDAR / Lane Line: GULP Skip → Issue → Edge Case Description (من الجدول تحت بالظبط).
-   - Image / Image segmentation: لسه بيستخدموا قايمة Issue القديمة زي ما هي.
-   - الـ Issue بيتسجل في عمود Issue، والوصف بيتسجل في Edge Case Description،
-     والـ GULP Skip في عمود GULP Skip، والوصف هو اللي بيظهر للنسخ في GULP.
-   - {start} و {end} بيتبدلوا بأرقام الـ frames اللي اليوزر بيدخلها.
-===================================================== */
-const NOT_A_FREEWAY_ISSUES = [
-  { issue: "Traffic Lights", descs: ["Traffic Lights: Traffic Light present Lidar range."] },
-  { issue: "Intersections", descs: ["Intersections: Road intersection present Lidar range."] },
-  { issue: "Driveways", descs: ["Driveways"] },
-  { issue: "Tollbooth", descs: ["Tollbooth: Tollbooth present in Lidar range."] }
-];
-
-const SKIP_REASONS = {
-  "Lane Line": [
-    { skip: "Other", issues: [
-      { issue: "edge case: Map issue", descs: [
-        "Map Issue: The surface/elevation data is corrupted, making it impossible to label that section accurately.",
-        "Missed information: Map visibility is occluded due to snow, rain, or obstructing objects, preventing accurate lane labeling."
-      ] },
-      { issue: "edge case: Tool issue", descs: [
-        "Tool Issue: Lane arrows are floating in the air (above the road surface)",
-        "Tool Issue: Arrows overlap other dashed lines and extend outside the lane boundaries"
-      ] }
-    ] },
-    { skip: "Not a Freeway", issues: NOT_A_FREEWAY_ISSUES }
-  ],
-  "LIDAR": [
-    { skip: "Not a Freeway", issues: NOT_A_FREEWAY_ISSUES },
-    { skip: "Lidar Points Shift Vertically", issues: [
-      { issue: "Lidar Points Shift Vertically", frames: true,
-        descs: ["Lidar points move up and down on frames {start}-{end}."] }
-    ] },
-    { skip: "Other", issues: [
-      { issue: "Lidar Shift Horizontally", frames: true,
-        descs: ["Lidar points move right and left on frames {start}-{end}."] },
-      { issue: "Degraded Lidar Returns",
-        descs: ["There is a duplicate of the same objects due to an issue with the sensors"] },
-      { issue: "Generated incorrectly",
-        descs: ["Auto-generated lanes overlap or deviate from road markings"] },
-      { issue: "edge case",
-        descs: ["edge case :Waiting on edge case response"] }
-    ] }
-  ]
+var $ = function (id) { return document.getElementById(id); };
+var OPTIONS = {
+  shift: ["Morning", "Night", "Overnight"],
+  taskType: ["LIDAR", "Lane Line"],
+  queueName: ["alpine_sc3_full_scene_lane_3d_v4", "mpg_sc3_full_scene_mapless_3d_lanes", "r2s_sc3_3d_labeling", "v4_sc3_full_scene_3d_lanes_parallel_labeling", "sc3_full_scene_lanes_3d_v4"],
+  modality: ["LIDAR FP", "LIDAR QA", "Image FP", "Image QA", "MSL Map Labeling", "MSL Map Labeling QA", "Relabeling FP", "Relabeling QA"],
+  passStatus: ["FP", "QA"],
+  qaCase: ["None", "Incomplete task need extra time", "Empty (0 Objects)"]
 };
 
-let issueMode = 'legacy';      // 'legacy' | 'cascade'
-let issueModeKey = 'legacy:';
+/* [category, GULP Skip, Issue, message, arabic, flag] — flag: frames | qa | note */
+var NF = "Not a Freeway", MT = "Map & Tool", LS = "Lidar & Sensors", OT = "Other";
+var FREEWAY = [
+  [NF, NF, "Traffic Lights", "Traffic Lights: Traffic Light present in Lidar range.", "فيه إشارة مرور جوه نطاق الـ Lidar."],
+  [NF, NF, "Intersections", "Intersections: Road intersection present in Lidar range.", "فيه تقاطع طرق جوه نطاق الـ Lidar."],
+  [NF, NF, "Driveways", "Driveways", "فيه مداخل عربيات أو ممرات فرعية (Driveways)."],
+  [NF, NF, "Tollbooth", "Tollbooth: Tollbooth present in Lidar range.", "فيه Tollbooth (بوابة كارتة) جوه نطاق الـ Lidar."]
+];
+var REASONS = {
+  "Lane Line": [
+    [MT, OT, "edge case: Map issue", "Map Issue: The surface/elevation data is corrupted, making it impossible to label that section accurately.", "مشكلة في الـmap: مشكلة في سطح الطريق اللي الav بتمشي فيه و ده بيخلي عمل label للـtask شبه مستحيل"],
+    [MT, OT, "edge case: Map issue", "Missed information: Map visibility is occluded due to snow, rain, or obstructing objects, preventing accurate lane labeling.", "نقص في الـ Data: الرؤية في الخريطة مش واضحة أو متغطية بسبب تلج أو مطر أو عوائق، وده بيصعب عمل label للحارات بدقة."],
+    [MT, OT, "edge case: Tool issue", "Tool Issue: Lane arrows are floating in the air (above the road surface)", "مشكلة في (Tool): أسهم الحارات طايرة في الهواء فوق سطح الطريق."],
+    [MT, OT, "edge case: Tool issue", "Tool Issue: Arrows overlap other dashed lines and extend outside the lane boundaries", "مشكلة في (Tool): الأسهم داخلة في الحاره اللي جمبها"],
+    [MT, OT, "edge case: Tool issue", "Create Lane fails even though the scenario is drawn accurately.", "مشكلة في (Tool): زرار Create Lane مش شغال أو مش بيربط مع إن السيناريو مرسوم صح."],
+    [OT, OT, "edge case", "Waiting For Response", "في انتظار الرد (Waiting for Response)."]
+  ].concat(FREEWAY, [
+    [NF, NF, "Tollbooth", "The tollbooth lanes are clear in the task but they lack a specific scenario.", "حارات بوابة الكارتة (Tollbooth) واضحة في التاسك بس مفيش سيناريو محدد ليها."]
+  ]),
+  "LIDAR": FREEWAY.concat([
+    [LS, "Lidar Points Shift Vertically", "Lidar Points Shift Vertically", "Lidar points move up and down on frames {f}.", "نقط الـ Lidar بتتحرك لفوق وتحت.", "frames"],
+    [LS, OT, "Lidar Shift Horizontally", "Lidar points move right and left on frames {f}.", "نقط الـ Lidar بتتحرك يمين وشمال.", "frames"],
+    [LS, "Degraded Lidar Returns", "Degraded Lidar Returns", "There is a duplicate of the same objects due to an issue with the sensors", "مشكلة في الlidar points: بتاثر علي العربيات و بتكون ظاهره dublicated بسبب مشكله من الsensor"],
+    [LS, "Degraded Lidar Returns", "Degraded Lidar Returns", "The point density is low for the sensor (lidar_gt_long_front) or (lidar_gt_short_front)", "مشكلة في الlidar points: كثافة الـlidar points قليلة في (lidar_gt_long_front) أو (lidar_gt_short_front)."],
+    [LS, OT, "Generated incorrectly", "Auto-generated lanes overlap or deviate from road markings", "(Generated incorrectly)"],
+    [OT, OT, "edge case", "edge case :Waiting on edge case response", "edge case: في انتظار الرد."],
+    [OT, OT, "Other", "Incomplete task need extra time", "تاسك غير مكتملة وتحتاج وقت إضافي (QA فقط).", "qa"]
+  ])
+};
+/* ---------- حفظ بيانات اليوزر ---------- */
+var CACHE = "skipTaskTracker_userCache_v1", QUEUE = "skipTaskTracker_pendingQueue_v2";
+var CACHED = ["labelerName", "userInput", "qcName", "shift", "taskType", "queueName", "modality", "passStatus"];
+var mem = {}, storageOk = true;
+function store(key, value) {
+  if (value !== undefined) {
+    mem[key] = value;
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { storageOk = false; }
+    return value;
+  }
+  if (!storageOk) return mem[key];
+  try { return JSON.parse(localStorage.getItem(key)); } catch (e) { storageOk = false; return mem[key]; }
+}
+function loadCache() {
+  var c = store(CACHE) || {};
+  CACHED.forEach(function (id) { $(id).value = c[id] || ""; });
+}
 
-function fillSelect(sel, placeholder, items, disabled) {
-  sel.innerHTML = '';
-  const ph = document.createElement('option');
-  ph.value = '';
-  ph.disabled = true;
-  ph.selected = true;
-  ph.textContent = placeholder;
-  sel.appendChild(ph);
-  items.forEach(function (it) {
-    const o = document.createElement('option');
-    o.value = it.value;
-    o.textContent = it.label;
-    sel.appendChild(o);
+/* ---------- أسباب الـ Skip ---------- */
+var cat = "الكل", picked = null, qaAuto = false;
+function list() {
+  var t = $("taskType").value;
+  var all = REASONS[t] || [];
+  return all.filter(function (r) { return r[5] !== "qa" || $("passStatus").value === "QA"; });
+}
+function frameText() { return $("frameStart").value + "-" + $("frameEnd").value; }
+function message(r) {
+  var qa = $("modality").value === "LIDAR QA" ? $("qaCase").value : "";
+  if (qa && qa !== "None") return qa;
+  return r[3].replace("{f}", frameText());
+}
+function render() {
+  var items = list(), q = $("search").value.trim().toLowerCase(), top = $("cards").scrollTop;
+  if (items.indexOf(picked) === -1) picked = null;
+  var cats = ["الكل"];
+  items.forEach(function (r) { if (cats.indexOf(r[0]) === -1) cats.push(r[0]); });
+  if (cats.indexOf(cat) === -1) cat = "الكل";
+  $("tabs").textContent = "";
+  cats.forEach(function (c) {
+    var n = items.filter(function (r) { return c === "الكل" || r[0] === c; }).length;
+    add($("tabs"), c + " (" + n + ")", c === cat, function () { cat = c; render(); });
   });
-  sel.disabled = !!disabled;
+  $("cards").textContent = items.length ? "" : "اختار Task Type الأول.";
+  items.filter(function (r) {
+    return (cat === "الكل" || r[0] === cat) && (!q || r.slice(1, 5).join(" ").toLowerCase().indexOf(q) > -1);
+  }).forEach(function (r) {
+    var b = add($("cards"), "", r === picked, function () { picked = r; render(); });
+    b.innerHTML = "<small>" + (r[1] || "Issue") + "</small><b>" + r[2] + "</b><div>" + (r[4] || "") + "</div>";
+  });
+  $("cards").scrollTop = top;
+  preview();
+}
+function add(parent, text, on, click) {
+  var b = document.createElement("button");
+  b.type = "button"; b.textContent = text; b.className = on ? "on" : ""; b.onclick = click;
+  parent.appendChild(b);
+  return b;
+}
+function preview() {
+  $("frames").hidden = !(picked && picked[5] === "frames");
+  $("preview").hidden = !picked;
+  if (picked) $("preview").textContent = (picked[1] ? "GULP Skip: " + picked[1] + " | " : "") + "Issue: " + picked[2] + " | Message: " + (message(picked) || "—");
+}
+function sync() {
+  var qa = $("modality").value === "LIDAR QA";
+  $("qaGroup").hidden = !qa;
+  $("qaCase").required = qa;
+  if (!qa) $("qaCase").value = "";
+  render();
 }
 
-function currentSkipTable() { return SKIP_REASONS[taskTypeSelect.value] || null; }
-
-function findSkipGroup(skip) {
-  const t = currentSkipTable();
-  if (!t) return null;
-  return t.find(function (g) { return g.skip === skip; }) || null;
+/* ---------- طابور الإرسال ---------- */
+var sending = false, timer = null, tries = 0, modalId = null;
+function queue() { return (store(QUEUE) || []).filter(function (x) { return x && x.data; }); }
+function without(id) { return queue().filter(function (x) { return x.data.submissionId !== id; }); }
+function showPending(note) {
+  var q = queue(), bad = q.filter(function (x) { return x.rejected; });
+  $("pending").hidden = !q.length;
+  $("pendingText").textContent = "⏳ " + q.length + " تاسك لسه متسجلش." +
+    (bad.length ? " (مرفوض: " + bad[0].lastError + ")" : "") + (note ? " " + note : "") +
+    (storageOk ? "" : " متقفلش الصفحة!");
 }
-
-function findSkipIssue(skip, issue) {
-  const g = findSkipGroup(skip);
-  if (!g) return null;
-  return g.issues.find(function (i) { return i.issue === issue; }) || null;
-}
-
-function descLabel(d) { return d.split('{start}').join('X').split('{end}').join('Y'); }
-
-function setCascadeFrames(show) {
-  if (show) {
-    issuedFramesGroup.classList.add('visible');
-    frameStartInput.setAttribute('required', 'required');
-    frameEndInput.setAttribute('required', 'required');
-  } else {
-    issuedFramesGroup.classList.remove('visible');
-    frameStartInput.removeAttribute('required');
-    frameEndInput.removeAttribute('required');
-    frameStartInput.value = '';
-    frameEndInput.value = '';
-  }
-}
-
-function resetSkipFields() {
-  const t = currentSkipTable();
-  fillSelect(gulpSkipSelect, 'Select GULP Skip...',
-    t ? t.map(function (g) { return { value: g.skip, label: g.skip }; }) : [], !t);
-  fillSelect(skipIssueSelect, 'Select GULP Skip first...', [], true);
-  fillSelect(skipDescSelect, 'Select Issue first...', [], true);
-}
-
-function buildCascadeDescription() {
-  let d = skipDescSelect.value || '';
-  d = d.split('{start}').join(frameStartInput.value).split('{end}').join(frameEndInput.value);
-  return d.trim();
-}
-
-/* بيبدّل بين وضع الـ cascade (LIDAR / Lane Line) والوضع القديم (باقي الـ Task Types) */
-function updateIssueMode() {
-  const table = SKIP_REASONS[taskTypeSelect.value] || null;
-  const newMode = table ? 'cascade' : 'legacy';
-  const key = newMode + ':' + (table ? taskTypeSelect.value : '');
-  if (key === issueModeKey) return;
-  issueModeKey = key;
-  issueMode = newMode;
-
-  // تصفير الجانب القديم
-  issueSelect.value = '';
-  hideAllDynamicGroups();
-  frameStartInput.value = '';
-  frameEndInput.value = '';
-  edgeCaseSubIssueSelect.value = '';
-  edgeCaseDescInput.value = '';
-  otherSubIssueSelect.value = '';
-  otherReasonDescInput.value = '';
-
-  if (newMode === 'cascade') {
-    legacyIssueGroup.style.display = 'none';
-    issueSelect.removeAttribute('required');
-    resetSkipFields();
-    [gulpSkipGroup, skipIssueGroup, skipDescGroup].forEach(function (g) { g.classList.add('visible'); });
-    gulpSkipSelect.setAttribute('required', 'required');
-    skipIssueSelect.setAttribute('required', 'required');
-    skipDescSelect.setAttribute('required', 'required');
-  } else {
-    legacyIssueGroup.style.display = '';
-    issueSelect.setAttribute('required', 'required');
-    [gulpSkipGroup, skipIssueGroup, skipDescGroup].forEach(function (g) { g.classList.remove('visible'); });
-    gulpSkipSelect.removeAttribute('required');
-    skipIssueSelect.removeAttribute('required');
-    skipDescSelect.removeAttribute('required');
-  }
-}
-
-taskTypeSelect.addEventListener('change', updateIssueMode);
-
-gulpSkipSelect.addEventListener('change', function () {
-  const g = findSkipGroup(this.value);
-  setCascadeFrames(false);
-  fillSelect(skipIssueSelect, 'Select Issue...',
-    g ? g.issues.map(function (i) { return { value: i.issue, label: i.issue }; }) : [], !g);
-  fillSelect(skipDescSelect, 'Select Issue first...', [], true);
-});
-
-skipIssueSelect.addEventListener('change', function () {
-  const i = findSkipIssue(gulpSkipSelect.value, this.value);
-  setCascadeFrames(!!(i && i.frames));
-  if (!i) {
-    fillSelect(skipDescSelect, 'Select Issue first...', [], true);
-    return;
-  }
-  fillSelect(skipDescSelect, 'Select Description...',
-    i.descs.map(function (d) { return { value: d, label: descLabel(d) }; }), false);
-  if (i.descs.length === 1) skipDescSelect.value = i.descs[0];
-});
-
-/* ---------- Dynamic Groups ---------- */
-function hideAllDynamicGroups() {
-  issuedFramesGroup.classList.remove('visible');
-  edgeCaseGroup.classList.remove('visible');
-  otherSubGroup.classList.remove('visible');
-  otherReasonGroup.classList.remove('visible');
-  frameStartInput.removeAttribute('required');
-  frameEndInput.removeAttribute('required');
-  edgeCaseDescInput.removeAttribute('required');
-  otherReasonDescInput.removeAttribute('required');
-  edgeCaseSubIssueSelect.removeAttribute('required');
-  edgeCaseDescRequired.style.display = 'none';
-}
-
-issueSelect.addEventListener('change', function () {
-  hideAllDynamicGroups();
-  const value = this.value;
-  if (value === 'Lidar Shift Horizontally') {
-    issuedFramesGroup.classList.add('visible');
-    frameStartInput.setAttribute('required', 'required');
-    frameEndInput.setAttribute('required', 'required');
-  } else if (value === 'edge case') {
-    edgeCaseGroup.classList.add('visible');
-    edgeCaseSubIssueSelect.setAttribute('required', 'required');
-  } else if (value === 'Other') {
-    otherSubGroup.classList.add('visible');
-  }
-});
-
-edgeCaseSubIssueSelect.addEventListener('change', function () {
-  if (this.value === 'Other') {
-    edgeCaseDescInput.setAttribute('required', 'required');
-    edgeCaseDescRequired.style.display = 'inline';
-  } else {
-    edgeCaseDescInput.removeAttribute('required');
-    edgeCaseDescRequired.style.display = 'none';
-  }
-});
-
-otherSubIssueSelect.addEventListener('change', function () {
-  issuedFramesGroup.classList.remove('visible');
-  otherReasonGroup.classList.remove('visible');
-  frameStartInput.removeAttribute('required');
-  frameEndInput.removeAttribute('required');
-  otherReasonDescInput.removeAttribute('required');
-  const subValue = this.value;
-  if (subValue === 'Lidar points shifting vertically') {
-    issuedFramesGroup.classList.add('visible');
-    frameStartInput.setAttribute('required', 'required');
-    frameEndInput.setAttribute('required', 'required');
-  } else if (subValue === 'Other Reason') {
-    otherReasonGroup.classList.add('visible');
-    otherReasonDescInput.setAttribute('required', 'required');
-  }
-});
-
-function validateFrame(input) {
-  input.value = input.value.replace(/\D/g, '');
-  if (input.value.length > 3) input.value = input.value.slice(0, 3);
-}
-
-/* ---------- Auto-fill Task ID (+ Auto-fill QA fields) ---------- */
-taskLinkInput.addEventListener('input', function () {
-  const match = this.value.match(/\/id\/(\d+)/);
-  if (match && match[1]) taskIdInput.value = match[1];
-  applyQaLinkAutoFill();
-});
-
-/* ---------- Helpers ---------- */
-function formatNameCase(str) {
-  if (!str) return "";
-  str = str.toLowerCase();
-  return str.replace(/\b\w/g, char => char.toUpperCase());
-}
-
-function formatUser(rawUser) {
-  if (!rawUser) return { valid: false, value: "" };
-  if (rawUser.startsWith("me")) {
-    const digits = rawUser.substring(2);
-    if (/^\d{6}$/.test(digits)) return { valid: true, value: "me" + digits + "@meti.ai" };
-  } else if (/^\d{6}$/.test(rawUser)) {
-    return { valid: true, value: "me" + rawUser + "@meti.ai" };
-  }
-  return { valid: false, value: "" };
-}
-
-function cleanTaskLink(url) {
+async function heal() {
   try {
-    url = url.trim();
-    const idMatch = url.match(/\/id\/(\d+)/);
-    if (!idMatch) return url;
-    const id = idMatch[1];
-    const projectMatch = url.match(/\/do\/([^/]+)\/id\//);
-    let finalProject = "SellIvandarQA";
-    if (projectMatch && projectMatch[1]) finalProject = projectMatch[1];
-    return "https://labeling.robot.car/#/tasks/do/" + finalProject + "/id/" + id;
-  } catch (e) { return url; }
+    var txt = await (await fetch(CONFIG_CSV_URL + "&t=" + Date.now(), { cache: "no-store" })).text();
+    var m = txt.match(/https:\/\/script\.google\.com\/[^\s",<]*\/exec/);
+    if (m) apiUrl = m[0];
+  } catch (e) {}
 }
-
-function containsUrl(text) {
-  return /(http|https|www\.)/i.test(text);
-}
-
-function setStatus(msg, type) {
-  statusPara.textContent = msg;
-  statusPara.className = type || '';
-}
-
-/* ---------- Modal ----------
-   لو مفيش رسالة (مفيش حاجة تتكوبي لـ GULP) → بنخفي الجملة وصندوق الرسالة وزرار Copy
-   ويفضل بس "Task Submitted ✅" وزرار Close. */
-function showModal(message) {
-  const hasMessage = !!(message && String(message).trim());
-  modalMessage.innerText = hasMessage ? message : '';
-  modalHint.style.display = hasMessage ? 'block' : 'none';
-  modalMessage.style.display = hasMessage ? 'block' : 'none';
-  copyBtn.style.display = hasMessage ? 'inline-block' : 'none';
-  customModal.style.display = 'flex';
-}
-function closeModal() { customModal.style.display = 'none'; }
-function copyModalMessage() {
-  const text = modalMessage.innerText;
-  if (!text) return;
-  navigator.clipboard.writeText(text).then(() => {
-    const btn = document.querySelector('.btn-copy');
-    const originalText = btn.innerText;
-    btn.innerText = "Copied!";
-    btn.style.background = "#4dabf7";
-    setTimeout(() => { btn.innerText = originalText; btn.style.background = "#69db7c"; }, 1500);
-  }).catch(() => { alert("Failed to copy text."); });
-}
-
-/* الرسالة الافتراضية اتشالت: بترجع "" لو مفيش رسالة مخصوصة */
-function getGulpMessage() {
-  // ✅ QA Case: لو اخترت واحدة من الاتنين دول، هي نفسها الرسالة اللي تتكوبي (وبتاخد أولوية على أي رسالة تانية)
-  // لو اخترت "None" بيكمّل بالمنطق العادي تحت
-  const qaMsg = (modalitySelect.value === 'LIDAR QA') ? qaCaseSelect.value : '';
-  if (qaMsg === 'Incomplete task need extra time' || qaMsg === 'Empty (0 Objects)') return qaMsg;
-
-  if (issueMode === 'cascade') return buildCascadeDescription();
-  const issueVal = issueSelect.value;
-  const start = frameStartInput.value;
-  const end = frameEndInput.value;
-  if (issueVal === "Degraded lidar returns") return "The lidar that is having the issue";
-  if (issueVal === "Lidar Shift Horizontally") return "Lidar Shift Horizontally from " + start + " to " + end;
-  if (issueVal === "edge case") return "edge case";
-  if (issueVal === "Other" && otherSubIssueSelect.value === "Lidar points shifting vertically") {
-    return "Lidar Shift Vertically from " + start + " to " + end;
-  }
-  return "";
-}
-
-/* =====================================================
-   ✅ Single Low-Level Attempt (60s timeout)
-===================================================== */
-async function singleAttempt(payload) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 60000);
-  let res;
+async function send(data) {
+  var ctrl = new AbortController(), t = setTimeout(function () { ctrl.abort(); }, 60000);
   try {
-    res = await fetch(API_URL, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(payload),
-      signal: controller.signal,
-      cache: "no-store"
-    });
-  } catch (netErr) {
-    clearTimeout(timer);
-    if (netErr && netErr.name === 'AbortError') {
-      const e = new Error('Server took too long to respond.');
-      e.retryable = true;
-      throw e;
-    }
-    const e = new Error('Cannot connect to the server. Check your internet connection.');
-    e.retryable = true;
-    throw e;
-  }
+    var res = await fetch(apiUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data), signal: ctrl.signal, cache: "no-store" });
+    return await res.json();
+  } finally { clearTimeout(t); }
+}
+async function flush() {
+  if (sending) return;
+  sending = true;
   clearTimeout(timer);
-
-  const text = await res.text();
-  let data = null;
-  try { data = JSON.parse(text); } catch (e) { data = null; }
-
-  if (!data || typeof data !== 'object') {
-    console.error('Non-JSON response. Status:', res.status, 'Body:', text.slice(0, 400));
-    const lower = text.toLowerCase();
-    const finalUrl = String(res.url || '').toLowerCase();
-
-    // ✅ v11: صفحة تسجيل الدخول الحقيقية بس (مش أي صفحة فيها كلمة signin)
-    const looksLikeLogin =
-      finalUrl.indexOf('accounts.google.com') !== -1 ||
-      lower.indexOf('servicelogin') !== -1 ||
-      lower.indexOf('accounts.google.com/signin') !== -1 ||
-      lower.indexOf('accounts.google.com/v3/signin') !== -1;
-    if (looksLikeLogin) {
-      const e = new Error('This form is not public yet. Admin: redeploy with "Who has access: Anyone".');
-      e.retryable = false;
-      throw e;
-    }
-    // 404 أو صفحة "unable to open the file" = الـ Deployment مات → نحاول نتعافى تلقائياً
-    if (res.status === 404 || lower.indexOf('unable to open the file') !== -1 || lower.indexOf('page not found') !== -1) {
-      const e = new Error('DEPLOYMENT LINK IS DEAD (404). Admin: verify the /exec link is the latest one.');
-      e.retryable = false;
-      e.dead = true;
-      throw e;
-    }
-    if (res.status >= 500) {
-      const e = new Error('The script crashed (Error ' + res.status + ').');
-      e.retryable = true;
-      throw e;
-    }
-    const e = new Error('Server returned a page instead of data.');
-    e.retryable = true;
-    throw e;
-  }
-
-  if (!data.ok) {
-    const isBusy = data.retryable === true;
-    const e = new Error(data.error || 'Server rejected the data.');
-    e.retryable = isBusy;
-    throw e;
-  }
-
-  return data;
-}
-
-/* =====================================================
-   ✅ postJSON with Exponential Backoff (6 attempts + jitter) + Self-Healing
-   الـ jitter بيمنع إن كل المستخدمين يعيدوا الإرسال في نفس اللحظة (ضغط على الـ Lock).
-===================================================== */
-async function postJSON(payload, onAttempt) {
-  const delays = [1500, 3000, 6000, 10000, 15000];
-  const total = delays.length + 1;
-  let lastErr;
-  let healed = false;
-  let attempt = 1;
-
-  while (attempt <= total) {
-    if (onAttempt) onAttempt(attempt, total);
-    try {
-      return await singleAttempt(payload);
-    } catch (err) {
-      lastErr = err;
-
-      // الرابط مات → هات الرابط الجديد من _config وكرر نفس المحاولة
-      if (err.dead && !healed) {
-        healed = true;
-        if (await healApiUrl()) continue;
-      }
-
-      if (!err.retryable || attempt === total) throw err;
-      const wait = delays[attempt - 1] + Math.floor(Math.random() * 1000);
-      await new Promise(r => setTimeout(r, wait));
-      attempt++;
-    }
-  }
-  throw lastErr;
-}
-
-/* =====================================================
-   ✅ Recovery Logic (طابور)
-===================================================== */
-async function attemptRecovery(manual) {
-  if (recovering) return;
-
-  const all = readQueue().filter(x => x.data.submissionId !== currentSubmissionId);
-  if (!all.length) return;
-
-  const todo = all.filter(x => manual || !x.rejected);
-  recoveryBanner.classList.add('visible');
-
-  if (!todo.length) {
-    recoveryText.textContent = all.length + ' previous submission(s) were rejected by the server and are still saved on this device. Press "Resend Now" to try again, or contact the admin.';
-    recoveryRetryBtn.style.display = 'block';
-    return;
-  }
-
-  recovering = true;
-  recoveryRetryBtn.style.display = 'none';
-  let recovered = 0;
-  let failed = 0;
-  let lastMsg = '';
-
-  for (let i = 0; i < todo.length; i++) {
-    const entry = todo[i];
-    try {
-      await postJSON(entry.data, (attempt, total) => {
-        recoveryText.textContent = 'Resending previous submission ' + (i + 1) + ' of ' + todo.length + '... (attempt ' + attempt + ' of ' + total + ')';
-      });
-      removePending(entry.data.submissionId);
-      recovered++;
-    } catch (err) {
-      failed++;
-      lastMsg = (err && err.message) ? err.message : 'error';
-      if (err && err.retryable === false) markRejected(entry.data.submissionId, lastMsg);
-    }
-  }
-  recovering = false;
-
-  if (!failed) {
-    recoveryText.textContent = recovered + ' previous submission(s) were recovered and saved successfully ✅';
-    recoveryRetryBtn.style.display = 'none';
-    setTimeout(() => recoveryBanner.classList.remove('visible'), 4000);
-  } else {
-    recoveryText.textContent = 'Recovered ' + recovered + ', but ' + failed + ' could not be resent (' + lastMsg + '). They are still saved on this device.';
-    recoveryRetryBtn.style.display = 'block';
-  }
-}
-
-recoveryRetryBtn.addEventListener('click', function () {
-  recoveryRetryBtn.style.display = 'none';
-  attemptRecovery(true);
-});
-
-window.addEventListener('load', function () { attemptRecovery(false); });
-
-/* ✅ تحذير لو اليوزر حاول يقفل الصفحة أثناء الإرسال */
-window.addEventListener('beforeunload', function (ev) {
-  if (isSubmitting) {
-    ev.preventDefault();
-    ev.returnValue = '';
-    return '';
-  }
-});
-
-/* =====================================================
-   ✅ Form Submit Handler
-===================================================== */
-form.addEventListener('submit', async function (e) {
-  e.preventDefault();
-  if (isSubmitting) return;
-
-  // 1. Labeler Name
-  const labelerVal = labelerNameInput.value.trim();
-  if (labelerVal.length < 3 || /[^a-zA-Z\s]/.test(labelerVal)) { setStatus('Error: Labeler Name must be at least 3 English letters.', 'error'); return; }
-  if (containsUrl(labelerVal)) { setStatus('Error: Links are not allowed in Labeler Name.', 'error'); return; }
-
-  // 2. QC Name
-  const qcVal = qcNameInput.value.trim();
-  if (qcVal.length < 3 || /[^a-zA-Z\s]/.test(qcVal)) { setStatus('Error: QC Name must be at least 3 English letters.', 'error'); return; }
-  if (containsUrl(qcVal)) { setStatus('Error: Links are not allowed in QC Name.', 'error'); return; }
-
-  // 3. User
-  const userResult = formatUser(userInput.value);
-  if (!userResult.valid) { setStatus('Error: User must be 6 digits or me+6 digits.', 'error'); return; }
-
-  // 4. Task Link
-  const taskLinkVal = taskLinkInput.value.trim();
-  if (!taskLinkVal.startsWith("https://labeling.robot.car/#/tasks/do/")) { setStatus('Error: Invalid Task Link. Please use the correct labeling link.', 'error'); return; }
-
-  // 5. Shift
-  if (!shiftSelect.value) { setStatus('Error: Please select a Shift.', 'error'); return; }
-
-  // 5.5 QA Case (إجباري لما Modality = LIDAR QA)
-  if (modalitySelect.value === 'LIDAR QA' && !qaCaseSelect.value) {
-    setStatus('Error: Please select a QA Case.', 'error');
-    return;
-  }
-
-  // 5.6 Skip Reasons (LIDAR / Lane Line)
-  if (issueMode === 'cascade') {
-    if (!gulpSkipSelect.value) { setStatus('Error: Please select a GULP Skip reason.', 'error'); return; }
-    if (!skipIssueSelect.value) { setStatus('Error: Please select an Issue.', 'error'); return; }
-    if (!skipDescSelect.value) { setStatus('Error: Please select an Edge Case Description.', 'error'); return; }
-  }
-
-  // 6. Frames
-  if (issuedFramesGroup.classList.contains('visible')) {
-    const start = parseInt(frameStartInput.value);
-    const end = parseInt(frameEndInput.value);
-    if (isNaN(start) || isNaN(end)) { setStatus('Error: Frames must be numbers.', 'error'); return; }
-    if (start < 1 || start > 199 || end < 1 || end > 199) { setStatus('Error: Frame range must be between 1 and 199.', 'error'); return; }
-  }
-
-  // 7. Edge Case
-  if (edgeCaseGroup.classList.contains('visible')) {
-    if (!edgeCaseSubIssueSelect.value) { setStatus('Error: Please select an edge case type.', 'error'); return; }
-    if (edgeCaseSubIssueSelect.value === 'Other') {
-      const edgeVal = edgeCaseDescInput.value.trim();
-      if (!edgeVal) { setStatus('Error: Please describe the edge case.', 'error'); return; }
-      if (containsUrl(edgeVal)) { setStatus('Error: Links are not allowed in Description.', 'error'); return; }
-    }
-  }
-
-  // 8. Other Reason
-  if (otherReasonGroup.classList.contains('visible')) {
-    const reasonVal = otherReasonDescInput.value.trim();
-    if (!reasonVal) { setStatus('Error: Please describe the reason.', 'error'); return; }
-    if (containsUrl(reasonVal)) { setStatus('Error: Links are not allowed in Description.', 'error'); return; }
-  }
-
-  // 9. Other sub-selection
-  if (issueSelect.value === 'Other' && !otherSubIssueSelect.value) { setStatus('Error: Please select a specific type for Other.', 'error'); return; }
-
-  // 10. More Description (اختياري — عربي أو إنجليزي)
-  const moreVal = moreDescInput.value.trim().slice(0, 1000);
-  if (containsUrl(moreVal)) { setStatus('Error: Links are not allowed in More Description.', 'error'); return; }
-
-  // ---------- Data Preparation ----------
-  const formData = new FormData(form);
-  const finalLabelerName = formatNameCase(labelerVal);
-  const finalQcName = formatNameCase(qcVal);
-  const finalUser = userResult.value;
-  const finalLink = cleanTaskLink(taskLinkVal);
-
-  let finalIssue = '';
-  let finalSkip = '';
-  let finalEdgeDesc = '';
-  if (issueMode === 'cascade') {
-    // LIDAR / Lane Line: القيم زي الجدول بالظبط
-    finalSkip = gulpSkipSelect.value;
-    finalIssue = skipIssueSelect.value;
-    finalEdgeDesc = buildCascadeDescription();
-  } else {
-    finalIssue = formData.get('issue');
-    if (finalIssue === 'edge case') {
-      const subIssue = edgeCaseSubIssueSelect.value;
-      finalIssue = (subIssue === 'Other')
-        ? 'edge case: ' + edgeCaseDescInput.value.trim()
-        : 'edge case: ' + subIssue;
-    } else if (finalIssue === 'Other') {
-      const subIssue = otherSubIssueSelect.value;
-      finalIssue = (subIssue === 'Lidar points shifting vertically')
-        ? "Other: Lidar Points Shift Vertically"
-        : 'Other: ' + otherReasonDescInput.value.trim();
-    }
-    finalEdgeDesc = edgeCaseDescInput.value.trim() || "";
-  }
-
-  let finalFrames = "";
-  if (issuedFramesGroup.classList.contains('visible')) {
-    finalFrames = "from frame " + frameStartInput.value + " to frame " + frameEndInput.value;
-  }
-
-  const finalModality = formData.get('modality');
-  const finalQaCase = (finalModality === 'LIDAR QA') ? qaCaseSelect.value : "";
-
-  // المحتوى (من غير الـ ID والـ timestamp) — بنقارنه بمحاولة الإرسال السابقة
-  const core = {
-    labelerName: finalLabelerName,
-    user: finalUser,
-    qcName: finalQcName,
-    taskLink: finalLink,
-    taskId: formData.get('taskId'),
-    taskType: formData.get('taskType'),
-    queueName: formData.get('queueName'),
-    modality: finalModality,
-    passStatus: formData.get('passStatus'),
-    issue: finalIssue,
-    issuedFrames: finalFrames,
-    edgeCaseDesc: finalEdgeDesc,
-    shift: formData.get('shift'),
-    qaCase: finalQaCase,
-    gulpSkip: finalSkip,
-    moreDescription: moreVal
-  };
-
-  // ✅ لو اليوزر عدّل البيانات بعد محاولة فاشلة → ID جديد (عشان التعديل ما يتتجاهلش كـ "Already saved")
-  const sig = JSON.stringify(core);
-  if (currentSubmissionId && lastSubmitSig && sig !== lastSubmitSig) {
-    removePending(currentSubmissionId);
-    currentSubmissionId = null;
-  }
-  lastSubmitSig = sig;
-
-  const data = Object.assign({
-    formVersion: FORM_VERSION,
-    submissionId: ensureSubmissionId(),
-    timestamp: formData.get('timestamp')
-  }, core);
-
-  // ✅ Save locally BEFORE sending
-  savePendingSubmission(data);
-
-  isSubmitting = true;
-  submitBtn.disabled = true;
-  setStatus('Submitting...', '');
-
+  var note = "";
   try {
-    const result = await postJSON(data, (attempt, total) => {
-      if (attempt > 1) {
-        setStatus('Retrying submission... (attempt ' + attempt + ' of ' + total + ')', 'info');
+    var next;
+    while ((next = queue().find(function (x) { return !x.rejected; }))) {
+      var id = next.data.submissionId;
+      showPending("جاري الإرسال...");
+      var r = await send(next.data);
+      if (r.ok) {
+        store(QUEUE, without(id));
+        tries = 0;
+        $("status").textContent = "✅ اتسجل في الشيت";
+        if (id === modalId) $("modalTitle").textContent = "اتسجل في الشيت ✅";
+      } else if (r.retryable) {
+        throw new Error(r.error);
+      } else {
+        store(QUEUE, queue().map(function (x) {
+          return x.data.submissionId === id ? Object.assign({}, x, { rejected: true, lastError: r.error }) : x;
+        }));
       }
-    });
-    if (!result.ok) throw new Error(result.error || 'Server rejected the data.');
-
-    removePending(data.submissionId);
-    currentSubmissionId = null;
-    lastSubmitSig = null;
-    showModal(getGulpMessage());
-    form.reset();
-    setTimestamp();
-    hideAllDynamicGroups();
-    qaAutoFilled = false;
-    updateIssueMode();
-    toggleQaCase();
-    setStatus('', '');
-  } catch (err) {
-    setStatus('Failed ❌: ' + (err.message || 'Unexpected error.') + ' — Your data is saved locally, click Submit to try again.', 'error');
-  } finally {
-    isSubmitting = false;
-    submitBtn.disabled = false;
+    }
+  } catch (e) {
+    note = "هنعيد المحاولة تلقائي.";
+    if (tries === 2) await heal();
+    timer = setTimeout(flush, Math.min(60000, 2000 * Math.pow(2, tries++)) + Math.random() * 3000);
   }
-});
+  sending = false;
+  showPending(note);
+}
 
-// ✅ حالة البداية
-updateIssueMode();
+/* ---------- الإرسال ---------- */
+function titleCase(s) { return s.toLowerCase().replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+function fail(text) { $("status").textContent = "⚠️ " + text; }
+function now() {
+  return new Date().toLocaleString("en-US", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: true }).replace(",", "");
+}
+$("f").onsubmit = function (e) {
+  e.preventDefault();
+  var v = function (id) { return $(id).value.trim(); };
+  var user = v("userInput").match(/^(?:me)?(\d{6})$/);
+  var link = v("taskLink"), idm = link.match(/\/id\/(\d+)/), pm = link.match(/\/do\/([^/]+)\/id\//);
+  var a = +v("frameStart"), b = +v("frameEnd"), flag = picked && picked[5];
+  if (v("labelerName").length < 3 || v("qcName").length < 3) return fail("الاسم لازم 3 حروف إنجليزي على الأقل.");
+  if (!user) return fail("User must be 6 digits or me+6 digits.");
+  if (link.indexOf("https://labeling.robot.car/#/tasks/do/") !== 0) return fail("Invalid Task Link. Please use the correct labeling link.");
+  if (!v("taskId")) return fail("Task ID مطلوب.");
+  if (!picked) return fail("اختار سبب الـ Skip من الكروت.");
+  if (flag === "frames" && !(a >= 1 && b <= 199 && a <= b)) return fail("Frames لازم من 1 لـ 199 و From أصغر من To.");
+  if (!v("moreDescription")) return fail("More Description مطلوب.");
+  if (/(http|www\.)/i.test(v("moreDescription"))) return fail("ممنوع اللينكات في More Description.");
+
+  var msg = message(picked);
+  var data = {
+    formVersion: 15,
+    submissionId: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10),
+    timestamp: now(),
+    labelerName: titleCase(v("labelerName")), user: "me" + user[1] + "@meti.ai", qcName: titleCase(v("qcName")),
+    taskLink: idm ? "https://labeling.robot.car/#/tasks/do/" + (pm ? pm[1] : "SellIvandarQA") + "/id/" + idm[1] : link,
+    taskId: v("taskId"), taskType: v("taskType"), queueName: v("queueName"), modality: v("modality"),
+    passStatus: v("passStatus"), shift: v("shift"), qaCase: v("qaCase"),
+    gulpSkip: picked[1], issue: picked[2],
+    issuedFrames: flag === "frames" ? "from frame " + a + " to frame " + b : "",
+    edgeCaseDesc: picked[3].replace("{f}", frameText()),
+    moreDescription: v("moreDescription")
+  };
+  store(QUEUE, queue().concat({ data: data, savedAt: new Date().toISOString() }));
+
+  modalId = data.submissionId;
+  $("modalTitle").textContent = "جاري التسجيل... ⏳";
+  $("msg").textContent = msg;
+  $("msgAr").textContent = picked[4];
+  $("copy").hidden = !msg;
+  $("copy").textContent = "Copy";
+  $("modal").hidden = false;
+  if (msg) copy();
+
+  ["taskLink", "taskId", "moreDescription", "search", "frameStart", "frameEnd", "qaCase"].forEach(function (id) { $(id).value = ""; });
+  picked = null; cat = "الكل"; qaAuto = false;
+  $("status").textContent = "";
+  loadCache();
+  sync();
+  flush();
+};
+function copy() {
+  if (navigator.clipboard) navigator.clipboard.writeText($("msg").textContent).then(function () { $("copy").textContent = "Copied ✔"; }, function () {});
+}
+
+/* ---------- البداية ---------- */
+Object.keys(OPTIONS).forEach(function (id) {
+  $(id).add(new Option("Select...", ""));
+  OPTIONS[id].forEach(function (o) { $(id).add(new Option(o, o)); });
+});
+["labelerName", "qcName"].forEach(function (id) {
+  $(id).oninput = function () { this.value = this.value.replace(/[^a-zA-Z\s]/g, ""); };
+});
+$("userInput").oninput = function () { this.value = this.value.toLowerCase().replace(/[^a-z0-9]/g, ""); };
+CACHED.forEach(function (id) {
+  var save = function () { var c = store(CACHE) || {}; c[id] = $(id).value; store(CACHE, c); };
+  $(id).addEventListener("input", save);
+  $(id).addEventListener("change", function () { save(); sync(); });
+});
+$("taskLink").oninput = function () {
+  var m = this.value.match(/\/id\/(\d+)/);
+  if (m) $("taskId").value = m[1];
+  if (/SellIvandarQA/i.test(this.value)) {
+    $("taskType").value = "LIDAR"; $("modality").value = "LIDAR QA"; $("passStatus").value = "QA"; qaAuto = true;
+  } else if (qaAuto) { qaAuto = false; loadCache(); }
+  sync();
+};
+["frameStart", "frameEnd"].forEach(function (id) {
+  $(id).oninput = function () { this.value = this.value.replace(/\D/g, ""); preview(); };
+});
+$("qaCase").onchange = preview;
+$("search").oninput = render;
+$("search").onkeydown = function (e) { if (e.key === "Enter") e.preventDefault(); };
+$("clear").onclick = function () { store(CACHE, {}); loadCache(); sync(); };
+$("retry").onclick = function () {
+  store(QUEUE, queue().map(function (x) { return { data: x.data, savedAt: x.savedAt }; }));
+  flush();
+};
+$("copy").onclick = copy;
+$("close").onclick = function () { $("modal").hidden = true; };
+window.addEventListener("online", flush);
+window.addEventListener("beforeunload", function (e) { if (!storageOk && queue().length) { e.preventDefault(); e.returnValue = ""; } });
+setInterval(function () { $("timestamp").value = now(); }, 1000);
+$("timestamp").value = now();
+loadCache();
+sync();
+showPending();
+flush();
 </script>
 </body>
 </html>
